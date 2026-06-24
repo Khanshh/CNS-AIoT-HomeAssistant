@@ -1,0 +1,70 @@
+version: "3.8"
+
+services:
+
+  # ─── Home Assistant ───────────────────────────────────────────────
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    privileged: true
+    network_mode: host          # cần cho mDNS / discovery
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./config/homeassistant:/config
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - mosquitto
+      - zwavejs
+
+  # ─── Mosquitto MQTT Broker ────────────────────────────────────────
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # MQTT
+      - "9001:9001"   # WebSocket
+    volumes:
+      - ./config/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./data/mosquitto:/mosquitto/data
+      - ./logs/mosquitto:/mosquitto/log
+
+  # ─── Node-RED ─────────────────────────────────────────────────────
+  nodered:
+    container_name: nodered
+    image: nodered/node-red:latest
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./data/nodered:/data
+    depends_on:
+      - mosquitto
+
+  # ─── Z-Wave JS UI ─────────────────────────────────────────────────
+  zwavejs:
+    container_name: zwavejs
+    image: zwavejs/zwave-js-ui:latest
+    restart: unless-stopped
+    tty: true
+    stop_signal: SIGINT
+    ports:
+      - "8091:8091"   # Z-Wave JS UI web interface
+      - "3000:3000"   # WebSocket cho Home Assistant
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - SESSION_SECRET=changeme_secret_key_here
+      - ZWAVEJS_DISABLE_SOFT_RESET=true
+      - ZWAVEJS_FLOWCONTROL=true
+    volumes:
+      - ./data/zwavejs:/usr/src/app/store
+    devices:
+      # ⚠️  Thay đường dẫn này bằng đúng port USB Z-Wave của bạn
+      # Kiểm tra bằng lệnh: ls /dev/ttyUSB* hoặc ls /dev/ttyACM*
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
+    group_add:
+      - dialout

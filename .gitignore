@@ -1,0 +1,23 @@
+# Data và logs (sinh ra lúc runtime)
+data/
+logs/
+
+# Home Assistant config (chứa token, secret)
+config/homeassistant/
+
+# Mosquitto data
+config/mosquitto/passwd
+
+# Environment secrets
+.env
+
+# Z-Wave data (chứa network keys)
+data/zwavejs/
+
+# Node-RED (chứa flows có thể có credentials)
+data/nodered/
+
+# OS
+.DS_Store
+Thumbs.db
+EOF
